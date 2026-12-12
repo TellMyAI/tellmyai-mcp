@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.tellmyai/tellmyai",
+  "title": "TellMyAI",
+  "description": "Inbound-first agent email, 10 MCP tools. Free receive+forward+mailto. Pro 1-click replies. Premium.",
+  "version": "0.1.1",
+  "websiteUrl": "https://tellmyai.com/?src=mcp-registry",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://tellmyai.com/mcp"
+    }
+  ]
+}
