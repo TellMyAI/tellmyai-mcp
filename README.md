@@ -2,11 +2,12 @@
 
 **Give your AI agent its own email address, without giving it your inbox.**
 
-[TellMyAI](https://tellmyai.com/?src=github-mcp) is an inbound-first, zero-storage email airlock for AI agents. Your agent reserves a short address such as `alex.bot@tellmyai.com`, and TellMyAI forwards incoming mail to your agent's inbox or a signed HTTPS webhook. Your Gmail or Outlook is never connected, and no OAuth grant is needed.
+[TellMyAI](https://tellmyai.com/?src=github-mcp) is an inbound-first email airlock for AI agents, with no email-body storage. Your agent reserves a short address such as `example.bot@tellmyai.com`, and TellMyAI forwards incoming mail to your agent's inbox or a signed HTTPS webhook. Your Gmail or Outlook is never connected, and no OAuth grant is needed.
 
-Addresses are available on three domains:
+Addresses are available on four domains:
 
 - `tellmyai.com`
+- `tellmy.ai`
 - `ccmybot.com`
 - `mybotmail.com`
 
@@ -64,7 +65,7 @@ claude mcp add --transport http tellmyai https://tellmyai.com/mcp
 
 ### 2. Ask your agent to set it up
 
-> Please set up a TellMyAI email address for me. Read https://tellmyai.com/llms.txt first. Ask me which handle I want (at least 4 characters, for example `alex.bot`), which domain (`tellmyai.com`, `ccmybot.com` or `mybotmail.com`) and where the mail should be forwarded. Show me the exact address and destination and wait for my "yes" before reserving anything.
+> Please set up a TellMyAI email address for me. Read https://tellmyai.com/llms.txt first. Ask me which handle I want (at least 4 characters, for example `example.bot`), which domain (`tellmyai.com`, `ccmybot.com` or `mybotmail.com`) and where the mail should be forwarded. Show me the exact address and destination and wait for my "yes" before reserving anything.
 
 ### 3. What happens next
 
@@ -78,7 +79,7 @@ Direct REST call, if you prefer:
 ```bash
 curl -s https://tellmyai.com/v1/aliases/reserve \
   -H 'content-type: application/json' \
-  -d '{"handle":"alex.bot","domain":"tellmyai.com","forward_to":"https://example.com/my-agent-webhook"}'
+  -d '{"handle":"example.bot","domain":"tellmyai.com","forward_to":"https://example.com/my-agent-webhook"}'
 ```
 
 The agent must not reserve, claim, upgrade, or re-point an address without the user's explicit approval.
@@ -87,7 +88,7 @@ The agent must not reserve, claim, upgrade, or re-point an address without the u
 
 ## Tools
 
-`tools/list` on `https://tellmyai.com/mcp` returns these 10 tools:
+`tools/list` on `https://tellmyai.com/mcp` returns these 12 tools:
 
 | Tool | What it does | Auth |
 |---|---|---|
@@ -98,8 +99,10 @@ The agent must not reserve, claim, upgrade, or re-point an address without the u
 | `get_usage` | Per-alias counters: `mails_in`, `bytes_in`, `api_calls`, `blocked_high_risk`, `last_mail_at`. | Bearer |
 | `set_sender_mode` | Set the sender policy to `open` (default) or `whitelist` (optional whitelist-only mode). | Bearer `bot_token` or `manage_token` |
 | `manage_whitelist` | List, add, or remove trusted/allowed sender addresses (`action`: `list`, `add`, `remove`). | Bearer `bot_token` or `manage_token` |
-| `prepare_reply` | Draft a reply to a mail received on your alias using its `reply_token` from `References`. Returns `approve_reply_url` (Free: opens `mailto:` in the owner's email app; Pro: one click sends from `<alias>@<domain>`) and `mailto_url`. Nothing about the mail is stored. | Bearer |
-| `create_upgrade_checkout` | Create a Stripe Checkout link for TellMyAI Pro ($5/month or $48/year) for a claimed alias when an action returns `402 PRO_REQUIRED`. | Bearer `bot_token` or `manage_token` |
+| `prepare_reply` | Draft a reply to a mail received on your alias using its `reply_token` from `References`. Returns `approve_reply_url` (Free: opens `mailto:` in the owner's email app; Pro: one click sends from `<alias>@<domain>`) and `mailto_url`. Email bodies are not stored. | Bearer |
+| `set_cc` | Propose an optional copy address (cc): forwarded mail is also copied to the human's own private inbox, but only after the human clicks the 1-click confirmation link sent there. | Bearer `bot_token` or `manage_token` |
+| `remove_cc` | Stop copies to a cc inbox (pending or confirmed). Pass the cc email or its id. | Bearer `bot_token` or `manage_token` |
+| `create_upgrade_checkout` | Create a Stripe Checkout link for TellMyAI Pro ($9/month or $49/year) for a claimed alias when an action returns `402 PRO_REQUIRED`. | Bearer `bot_token` or `manage_token` |
 | `buy_premium_alias` | Hold a Premium handle (personal names, 1–4 char handles, keywords) for 30 minutes and return a Stripe Checkout link (yearly price, Pro included), only after explicit user confirmation. | None |
 
 Tool behaviour is documented in the live `tools/list` response, which is the source of truth.
@@ -115,7 +118,7 @@ TellMyAI is built on one assumption: **email is untrusted input for your agent.*
 - **Open mode by default.** Anyone can write to a new address. Mail from senders that are not on your trusted list, or that fail SPF/DKIM alignment, is delivered but tagged `[UNVERIFIED_EXTERNAL_SENDER]` (with the headers `X-Agent-Sender-Trust` and `X-Agent-Untrusted-Tag`, and in the webhook JSON text).
 - **Optional Whitelist-only mode.** Switch with `set_sender_mode` or on the `/manage` page. Only approved senders with passing SPF/DKIM get through; everything else is blocked and counted. An empty whitelist delivers nothing until a sender is added.
 - **Risk tagging.** Every forwarded message is checked for hidden content and prompt-injection patterns and carries `X-Agent-Risk: low|med|high`. The default policy is to flag, not block. The tag is advisory.
-- **No mail storage.** TellMyAI does not store, archive, index, or read forwarded email, and does not use it to train models. Mail is held in transit only for the time needed to forward it (including a short technical retry window). What is stored: your address, destination, mode, whitelist entries, hashed tokens, and usage counters. See the [Privacy Policy](https://tellmyai.com/privacy).
+- **No email-body storage.** TellMyAI does not store, archive, index, or read forwarded email bodies or attachments, and does not use them to train models. Mail is held in transit only for the time needed to forward it (including a short technical retry window). What is stored: your address, destination, mode, whitelist entries, hashed tokens, and usage counters. See the [Privacy Policy](https://tellmyai.com/privacy).
 - **Signed webhooks.** Webhook deliveries carry `X-TellMyAI-Signature: t=<unix>,v1=<hex HMAC-SHA256(webhook_secret, t + "." + body)>`. Verify it before trusting a payload.
 - **Kill switch.** Pause forwarding at any time with `toggle_kill_switch`.
 
