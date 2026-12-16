@@ -1,6 +1,6 @@
 # Security Policy
 
-TellMyAI is an inbound-first, no email-body storage email airlock for AI agents, operated by Banana Club AI Operations LLC at `tellmyai.com`, `ccmybot.com` and `mybotmail.com`.
+TellMyAI is an inbound-first email airlock for AI agents with no email-body storage, operated by Banana Club AI Operations LLC at `tellmyai.com`, `ccmybot.com` and `mybotmail.com`.
 
 ## Reporting a vulnerability
 
