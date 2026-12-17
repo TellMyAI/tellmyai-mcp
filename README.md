@@ -134,6 +134,16 @@ Risk tags reduce the chance of prompt injection; they cannot eliminate it. Pleas
 - Up to 2 free addresses per destination.
 - Reservations are rate-limited, and unconfirmed reservations expire.
 
+## Guides
+
+Short setup guides, one per client:
+
+- [Claude (Claude Code, Connectors, Claude Desktop)](docs/guides/claude.md)
+- [Cursor](docs/guides/cursor.md)
+- [n8n](docs/guides/n8n.md)
+- [CrewAI](docs/guides/crewai.md)
+- [OpenClaw](docs/guides/openclaw.md)
+
 ---
 
 ## Machine-readable docs
