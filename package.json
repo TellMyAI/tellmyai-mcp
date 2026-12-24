@@ -8,7 +8,7 @@
   "homepage": "https://tellmyai.com/mcp",
   "repository": {
     "type": "git",
-    "url": "https://github.com/TellMyAI/tellmyai-mcp.git"
+    "url": "git+https://github.com/TellMyAI/tellmyai-mcp.git"
   },
   "keywords": [
     "mcp",
