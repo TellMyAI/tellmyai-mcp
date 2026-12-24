@@ -1,6 +1,6 @@
 # Security Policy
 
-TellMyAI is an inbound-first email airlock for AI agents with no email-body storage, operated by Banana Club AI Operations LLC at `tellmyai.com`, `ccmybot.com` and `mybotmail.com`.
+TellMyAI is an inbound-first email airlock for AI agents Encrypted shared inbox (auto-deleted after 30 days), operated by Banana Club AI Operations LLC at `tellmyai.com`, `ccmybot.com` and `mybotmail.com`.
 
 ## Reporting a vulnerability
 
@@ -39,7 +39,7 @@ Please test only against addresses you own, do not access or modify other users'
 - No access to your Gmail or Outlook mailbox.
 - Open mode by default: unknown senders and senders failing SPF/DKIM are tagged `[UNVERIFIED_EXTERNAL_SENDER]`. Whitelist-only mode is optional.
 - Forwarded mail carries an advisory `X-Agent-Risk: low|med|high` header.
-- Forwarded mail is not stored. Tokens are stored only as hashes. Webhook deliveries are signed with HMAC-SHA256.
+- Delivered and sent mail text is kept encrypted for at most 30 days so the human and the AI can read it in the Cockpit or via MCP, then deleted automatically (or earlier with Delete). Tokens are stored only as hashes. Webhook deliveries are signed with HMAC-SHA256.
 
 ## A note for agent authors
 

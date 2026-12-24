@@ -25,11 +25,11 @@ with MCPServerAdapter(server_params) as tellmyai_tools:
 
 ```
 Please set up a TellMyAI email address for me. Read https://tellmyai.com/llms.txt first.
-Ask me which handle I want and where my mail should be forwarded (my agent's inbox or an https webhook).
+If I want a specific name, ask me; otherwise pick a free one.
 Show me the exact address and destination, and wait for my "yes" before reserving anything.
 ```
 
-The agent calls `reserve_alias` (no auth, no CAPTCHA) and gives you a `claim_url`. Handles need at least 4 characters. Domains: tellmyai.com, tellmy.ai, ccmybot.com, mybotmail.com.
+With the `tellmyai-mcp` package the agent calls `create_mailbox` (no auth, no CAPTCHA) and gives you the address and `human_cockpit_url`; with the remote server it calls `reserve_alias` and gives you the `claim_url`. Handles need at least 4 characters. Domains: tellmyai.com, tellmy.ai, ccmybot.com, mybotmail.com.
 
 ## 3. Confirm once
 
@@ -40,6 +40,6 @@ Open the claim link and confirm with one click. If the destination is an email i
 - Inbound-only by default. Replies only answer mail the address received and need the owner's approval.
 - Mail from senders outside your trusted list is tagged `[UNVERIFIED_EXTERNAL_SENDER]`. Optional whitelist-only mode and a kill switch.
 - Routing and protection are free on every plan.
-- No email-body storage.
+- Encrypted shared inbox (auto-deleted after 30 days).
 - Free for bot handles. Pro $9/month or $49/year.
 - Setup reference: https://tellmyai.com/mcp · Agent docs: https://tellmyai.com/llms.txt

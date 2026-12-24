@@ -1,0 +1,51 @@
+{
+  "name": "tellmyai-mcp",
+  "version": "2.0.0",
+  "description": "TellMyAI MCP server: create a shared human + AI email address in one call, then read, reply and send ordinary mail. Works with zero configuration.",
+  "license": "MIT",
+  "type": "module",
+  "mcpName": "com.tellmyai/tellmyai",
+  "homepage": "https://tellmyai.com/mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TellMyAI/tellmyai-mcp.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "email",
+    "ai-agent",
+    "agent-email",
+    "tellmyai"
+  ],
+  "author": "Banana Club AI Operations LLC",
+  "bin": {
+    "tellmyai-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE",
+    "server.json",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "npm run build && tsc -p tsconfig.test.json --noEmit false --outDir dist-test && node --test dist-test/test/*.test.js",
+    "start": "node dist/index.js",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  }
+}
