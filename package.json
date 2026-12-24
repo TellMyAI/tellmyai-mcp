@@ -28,7 +28,9 @@
     "SECURITY.md",
     "LICENSE",
     "server.json",
-    "docs"
+    "docs/guides",
+    "docs/v1",
+    "docs/BACKEND-CONTRACT-v36.md"
   ],
   "engines": {
     "node": ">=18"
