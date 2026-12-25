@@ -2,10 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.tellmyai/tellmyai",
   "title": "TellMyAI",
-  "description": "Shared email for humans and AI agents: create a mailbox in one call, then read, reply and send. Encrypted shared inbox (auto-deleted after 30 days).",
+  "description": "Shared email for humans and AI. Encrypted at rest with AES-256-GCM; kept until you delete a message.",
   "version": "2.0.0",
   "websiteUrl": "https://tellmyai.com/?src=mcp-registry",
+  "repository": {
+    "url": "https://github.com/TellMyAI/tellmyai-mcp",
+    "source": "github"
+  },
   "remotes": [
-    { "type": "streamable-http", "url": "https://tellmyai.com/mcp" }
+    {
+      "type": "streamable-http",
+      "url": "https://tellmyai.com/mcp"
+    }
   ]
 }

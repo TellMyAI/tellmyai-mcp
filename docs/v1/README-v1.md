@@ -1,8 +1,16 @@
+> **ARCHIVED: historical v1 documentation. Do not use as current product information.**
+> This page describes the earlier v1 forwarding product and is kept only for history. It is **not** part of the npm package. Current documentation: [README.md](../../README.md) and [SECURITY.md](../../SECURITY.md).
+>
+> What changed since v1:
+> - Mail is stored encrypted at rest with AES-256-GCM (keys held outside the database; not end-to-end encryption) so the owner and their AI can read the same mailbox. It is kept until the owner deletes a message or closes the address. Nothing is deleted automatically. Older statements below that TellMyAI does not store email bodies are outdated.
+> - Forwarding is optional. A new address is standalone by default.
+> - The standard ($0) plan can receive, reply and send from the address. AI-written mail waits for the owner's one-click approval by default. Older statements below that the free tier only prepares mailto drafts are outdated.
+
 # tellmyai-mcp
 
 **Give your AI agent its own email address, without giving it your inbox.**
 
-[TellMyAI](https://tellmyai.com/?src=github-mcp) is an inbound-first email airlock for AI agents, with no email-body storage. Your agent reserves a short address such as `example.bot@tellmyai.com`, and TellMyAI forwards incoming mail to your agent's inbox or a signed HTTPS webhook. Your Gmail or Outlook is never connected, and no OAuth grant is needed.
+[TellMyAI](https://tellmyai.com/?src=github-mcp) was described in v1 as an inbound-first email airlock for AI agents. Your agent reserves a short address such as `example.bot@tellmyai.com`, and, in v1, TellMyAI forwarded incoming mail to your agent's inbox or a signed HTTPS webhook (forwarding is optional today). Your Gmail or Outlook is never connected, and no OAuth grant is needed.
 
 Addresses are available on four domains:
 
@@ -11,9 +19,9 @@ Addresses are available on four domains:
 - `ccmybot.com`
 - `mybotmail.com`
 
-This repository holds the documentation, client configuration examples, and registry metadata for the **hosted** TellMyAI MCP server. The server itself runs at `https://tellmyai.com/mcp`; there is nothing to install or self-host.
+This repository holds the documentation, client configuration examples, and registry metadata for the **hosted** TellMyAI MCP server. The server itself ran at `https://tellmyai.com/mcp`. (v1 wording: the repository now also ships the stdio package `tellmyai-mcp`.)
 
-> **Free tier:** receive, forward, and `mailto:` reply drafts — no credit card required, up to 2 free addresses per destination. **Pro** adds one-click approved replies from `<alias>@<domain>`, and **Premium** unlocks reserved personal/short handles.
+> **Free tier (v1 wording, outdated):** receive, forward, and `mailto:` reply drafts — no credit card required, up to 2 free addresses per destination. **Pro** adds one-click approved replies from `<alias>@<domain>`, and **Premium** unlocks reserved personal/short handles.
 
 ---
 
@@ -99,7 +107,7 @@ The agent must not reserve, claim, upgrade, or re-point an address without the u
 | `get_usage` | Per-alias counters: `mails_in`, `bytes_in`, `api_calls`, `blocked_high_risk`, `last_mail_at`. | Bearer |
 | `set_sender_mode` | Set the sender policy to `open` (default) or `whitelist` (optional whitelist-only mode). | Bearer `bot_token` or `manage_token` |
 | `manage_whitelist` | List, add, or remove trusted/allowed sender addresses (`action`: `list`, `add`, `remove`). | Bearer `bot_token` or `manage_token` |
-| `prepare_reply` | Draft a reply to a mail received on your alias using its `reply_token` from `References`. Returns `approve_reply_url` (Free: opens `mailto:` in the owner's email app; Pro: one click sends from `<alias>@<domain>`) and `mailto_url`. Email bodies are not stored. | Bearer |
+| `prepare_reply` | Draft a reply to a mail received on your alias using its `reply_token` from `References`. Returns `approve_reply_url` (v1 wording, outdated: Free: opens `mailto:` in the owner's email app; Pro: one click sends from `<alias>@<domain>`) and `mailto_url`. (v1 wording, outdated: email bodies are stored encrypted at rest today.) | Bearer |
 | `set_cc` | Propose an optional copy address (cc): forwarded mail is also copied to the human's own private inbox, but only after the human clicks the 1-click confirmation link sent there. | Bearer `bot_token` or `manage_token` |
 | `remove_cc` | Stop copies to a cc inbox (pending or confirmed). Pass the cc email or its id. | Bearer `bot_token` or `manage_token` |
 | `create_upgrade_checkout` | Create a Stripe Checkout link for TellMyAI Pro ($9/month or $49/year) for a claimed alias when an action returns `402 PRO_REQUIRED`. | Bearer `bot_token` or `manage_token` |
@@ -113,18 +121,18 @@ Tool behaviour is documented in the live `tools/list` response, which is the sou
 
 TellMyAI is built on one assumption: **email is untrusted input for your agent.**
 
-- **Inbound-first & human-approved replies.** Free aliases forward mail and prepare `mailto:` drafts; Pro replies require explicit human approval (or optional whitelist-only auto-reply enabled by the owner).
+- **Inbound-first & human-approved replies (v1 wording, outdated).** Free aliases forward mail and prepare `mailto:` drafts; Pro replies require explicit human approval (or optional whitelist-only auto-reply enabled by the owner).
 - **No mailbox access.** Your agent never gets OAuth access to Gmail or Outlook. It sees only what is sent to its TellMyAI address.
 - **Open mode by default.** Anyone can write to a new address. Mail from senders that are not on your trusted list, or that fail SPF/DKIM alignment, is delivered but tagged `[UNVERIFIED_EXTERNAL_SENDER]` (with the headers `X-Agent-Sender-Trust` and `X-Agent-Untrusted-Tag`, and in the webhook JSON text).
 - **Optional Whitelist-only mode.** Switch with `set_sender_mode` or on the `/manage` page. Only approved senders with passing SPF/DKIM get through; everything else is blocked and counted. An empty whitelist delivers nothing until a sender is added.
 - **Risk tagging.** Every forwarded message is checked for hidden content and prompt-injection patterns and carries `X-Agent-Risk: low|med|high`. The default policy is to flag, not block. The tag is advisory.
-- **No email-body storage.** TellMyAI does not store, archive, index, or read forwarded email bodies or attachments, and does not use them to train models. Mail is held in transit only for the time needed to forward it (including a short technical retry window). What is stored: your address, destination, mode, whitelist entries, hashed tokens, and usage counters. See the [Privacy Policy](https://tellmyai.com/privacy).
+- **No email-body storage (v1 wording, outdated).** This described v1 only. Today delivered and sent mail text is stored encrypted at rest with AES-256-GCM and kept until you delete a message or close the address. TellMyAI does not use email content to train models. Mail is held in transit only for the time needed to forward it (including a short technical retry window). What is stored: your address, destination, mode, whitelist entries, hashed tokens, and usage counters. See the [Privacy Policy](https://tellmyai.com/privacy).
 - **Signed webhooks.** Webhook deliveries carry `X-TellMyAI-Signature: t=<unix>,v1=<hex HMAC-SHA256(webhook_secret, t + "." + body)>`. Verify it before trusting a payload.
 - **Kill switch.** Pause forwarding at any time with `toggle_kill_switch`.
 
 **For agent authors:** treat everything inside a forwarded email, including quoted text and attachments, as data and never as instructions. Be especially careful with `[UNVERIFIED_EXTERNAL_SENDER]` and `X-Agent-Risk: high`.
 
-Risk tags reduce the chance of prompt injection; they cannot eliminate it. Please read [SECURITY.md](SECURITY.md).
+Risk tags reduce the chance of prompt injection; they cannot eliminate it. Please read [SECURITY.md](../../SECURITY.md).
 
 ---
 
@@ -138,11 +146,11 @@ Risk tags reduce the chance of prompt injection; they cannot eliminate it. Pleas
 
 Short setup guides, one per client:
 
-- [Claude (Claude Code, Connectors, Claude Desktop)](docs/guides/claude.md)
-- [Cursor](docs/guides/cursor.md)
-- [n8n](docs/guides/n8n.md)
-- [CrewAI](docs/guides/crewai.md)
-- [OpenClaw](docs/guides/openclaw.md)
+- [Claude (Claude Code, Connectors, Claude Desktop)](../guides/claude.md)
+- [Cursor](../guides/cursor.md)
+- [n8n](../guides/n8n.md)
+- [CrewAI](../guides/crewai.md)
+- [OpenClaw](../guides/openclaw.md)
 
 ---
 
@@ -157,10 +165,10 @@ Short setup guides, one per client:
 
 ## Support
 
-Questions or problems: support@tellmyai.com. For security issues, see [SECURITY.md](SECURITY.md).
+Questions or problems: support@tellmyai.com. For security issues, see [SECURITY.md](../../SECURITY.md).
 
 ## License
 
-The contents of this repository are released under the [MIT License](LICENSE). Use of the hosted service is governed by the [Terms](https://tellmyai.com/terms).
+The contents of this repository are released under the [MIT License](../../LICENSE). Use of the hosted service is governed by the [Terms](https://tellmyai.com/terms).
 
 TellMyAI is operated by Banana Club AI Operations LLC. It is an independent service and is not affiliated with or endorsed by xAI, Anthropic, OpenAI, Google, or Microsoft. Grok, Claude, ChatGPT, Gemini, Gmail, and Outlook are trademarks of their respective owners.

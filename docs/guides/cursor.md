@@ -27,20 +27,20 @@ Reload Cursor and check that the TellMyAI tools show up in the MCP settings.
 ```
 Please set up a TellMyAI email address for me. Read https://tellmyai.com/llms.txt first.
 If I want a specific name, ask me; otherwise pick a free one.
-Show me the exact address and destination, and wait for my "yes" before reserving anything.
+Show me the exact address, and wait for my "yes" before reserving anything. Forwarding is optional.
 ```
 
 With the `tellmyai-mcp` package the agent calls `create_mailbox` (no auth, no CAPTCHA) and gives you the address and `human_cockpit_url`; with the remote server it calls `reserve_alias` and gives you the `claim_url`. Handles need at least 4 characters. Domains: tellmyai.com, tellmy.ai, ccmybot.com, mybotmail.com.
 
 ## 3. Confirm once
 
-Open the claim link and confirm with one click. If the destination is an email inbox, verify that inbox once when asked. Then send a test email to your new address and check that it arrives at the destination.
+Open the claim link and confirm with one click. A new address is standalone by default: mail stays in the shared inbox, and forwarding is optional. If you did add an email forwarding destination, verify that inbox once when asked. Then send a test email to your new address and check that it arrives in the Cockpit (or at the forwarding destination, if one is set).
 
 ## Good to know
 
-- Inbound-only by default. Replies only answer mail the address received and need the owner's approval.
+- The standard plan can receive, reply and send. AI-written mail waits for the owner's one-click approval by default. Forwarding is optional.
 - Mail from senders outside your trusted list is tagged `[UNVERIFIED_EXTERNAL_SENDER]`. Optional whitelist-only mode and a kill switch.
 - Routing and protection are free on every plan.
-- Encrypted shared inbox (auto-deleted after 30 days).
+- Encrypted at rest with AES-256-GCM (keys held outside the database; not end-to-end encryption). Mail is kept until you delete a message or close the address.
 - Free for bot handles. Pro $9/month or $49/year.
 - Setup reference: https://tellmyai.com/mcp · Agent docs: https://tellmyai.com/llms.txt

@@ -60,8 +60,8 @@ before(async () => {
       if (req.headers.authorization !== `Bearer ${TOKEN}`) return json(res, 401, { code: "unauthorized", message: "Missing bearer token." });
       const sub = mb[2] ?? "";
       if (sub === "") return json(res, 200, { plan: "free", cockpit_url: `${baseUrl}/cockpit/h/xyz`, outbound: { available: true, mode: "approval_required", remaining_today: 4 } });
-      if (sub === "/messages") return json(res, 200, { messages: [{ id: "m1", direction: "inbound", from: "sender@example.com", subject: "Quote request", unread: true }], next_cursor: null });
-      if (sub === "/messages/m1") return json(res, 200, { id: "m1", from: "sender@example.com", subject: "Quote request", text: "Hello", reply_token: "tma1abc@r.tellmyai.com" });
+      if (sub === "/messages") return json(res, 200, { messages: [{ id: "m1", direction: "inbound", from: "sender@example.com", subject: "Quote request", unread: true, expires_at: "2027-01-23T00:00:00Z" }], next_cursor: null, retention_days: 30 });
+      if (sub === "/messages/m1") return json(res, 200, { id: "m1", from: "sender@example.com", subject: "Quote request", text: "Hello", reply_token: "tma1abc@r.tellmyai.com", expires_at: "2027-01-23T00:00:00Z", retention_days: 30 });
       if (sub === "/messages/m1/reply" && req.method === "POST") return json(res, 200, { status: "awaiting_approval", approve_url: "/reply/xyz" });
       if (sub === "/send" && req.method === "POST") {
         if (sendBehaviour === "approval") return json(res, 202, { status: "awaiting_approval", approve_url: "/cockpit/h/xyz" });
@@ -236,4 +236,18 @@ test("wrong token gives actionable 401", async () => {
   const r: any = await c.callTool({ name: "get_mailbox_status", arguments: {} });
   assert.equal(r.isError, true);
   assert.match(parse(r).fix, /bot token/);
+});
+
+test("list_messages and get_message drop the stale retention_days / expires_at signals", async () => {
+  const { c } = await client({ TELLMYAI_ADDRESS: "env.box@tellmyai.com", TELLMYAI_BOT_TOKEN: TOKEN, TELLMYAI_PERSIST: "false" });
+  const l = parse(await c.callTool({ name: "list_messages", arguments: {} }));
+  assert.equal(l.retention_days, undefined);
+  assert.equal(l.messages[0].expires_at, undefined);
+  assert.equal(l.messages[0].id, "m1");
+  const m = parse(await c.callTool({ name: "get_message", arguments: { message_id: "m1" } }));
+  assert.equal(m.retention_days, undefined);
+  assert.equal(m.expires_at, undefined);
+  assert.equal(m.text, "Hello");
+  const created = parse(await (await client()).c.callTool({ name: "create_mailbox", arguments: {} }));
+  assert.ok(created.expires_if_unapproved, "unapproved-reservation expiry is kept");
 });

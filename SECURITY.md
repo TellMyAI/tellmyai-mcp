@@ -1,6 +1,6 @@
 # Security Policy
 
-TellMyAI is an inbound-first email airlock for AI agents Encrypted shared inbox (auto-deleted after 30 days), operated by Banana Club AI Operations LLC at `tellmyai.com`, `ccmybot.com` and `mybotmail.com`.
+TellMyAI gives a human and their AI a shared email address with a shared inbox encrypted at rest with AES-256-GCM (mail is kept until you delete a message or close the address), operated by Banana Club AI Operations LLC at `tellmyai.com`, `ccmybot.com` and `mybotmail.com`.
 
 ## Reporting a vulnerability
 
@@ -35,11 +35,11 @@ Please test only against addresses you own, do not access or modify other users'
 
 ## Security model in brief
 
-- Inbound-first with human-approved replies (Free: `mailto:` drafts; Pro: one-click approved replies from `<alias>@<domain>`).
+- The standard plan can receive, reply and send from the address. AI-written mail waits for the owner's one-click approval by default. Forwarding to an inbox or webhook is optional.
 - No access to your Gmail or Outlook mailbox.
 - Open mode by default: unknown senders and senders failing SPF/DKIM are tagged `[UNVERIFIED_EXTERNAL_SENDER]`. Whitelist-only mode is optional.
 - Forwarded mail carries an advisory `X-Agent-Risk: low|med|high` header.
-- Delivered and sent mail text is kept encrypted for at most 30 days so the human and the AI can read it in the Cockpit or via MCP, then deleted automatically (or earlier with Delete). Tokens are stored only as hashes. Webhook deliveries are signed with HMAC-SHA256.
+- Delivered and sent mail text is stored encrypted at rest with AES-256-GCM (keys held outside the database; not end-to-end encryption) so the human and the AI can read it in the Cockpit or via MCP, for as long as the address remains active and until you delete individual messages or close the address. Tokens are stored only as hashes. Webhook deliveries are signed with HMAC-SHA256.
 
 ## A note for agent authors
 
