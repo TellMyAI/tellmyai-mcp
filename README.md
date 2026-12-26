@@ -9,15 +9,37 @@ Addresses are available on `tellmyai.com`, `tellmy.ai`, `ccmybot.com` and `mybot
 
 ## Two ways to connect
 
-| | stdio package `tellmyai-mcp` (this repo) | hosted remote server |
+| | hosted remote server (recommended) | stdio package `tellmyai-mcp` (this repo, optional) |
 |---|---|---|
-| Start | `npx -y tellmyai-mcp` | URL `https://tellmyai.com/mcp` |
-| Configuration | **None needed** | None needed to connect |
-| Tools | 9 v2 tools + the 15 legacy v1 tools | legacy v1 tools (16 incl. `send_email`) |
-| Remembers the mailbox | Yes, saved locally (file mode 0600) | No, the client passes the token |
+| Start | URL `https://tellmyai.com/mcp` (Streamable HTTP, zero install) | `npx -y tellmyai-mcp` (npm) |
+| Configuration | None needed to connect | **None needed** |
+| Tools | legacy v1 tools (16 incl. `send_email`) | 9 v2 tools + the 15 legacy v1 tools |
+| Remembers the mailbox | No, the client passes the token | Yes, saved locally (file mode 0600) |
 
 
-## 1-command setup (stdio)
+## Remote setup (recommended, no install)
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http tellmyai https://tellmyai.com/mcp
+```
+
+**Cursor / Windsurf**
+
+```json
+{ "mcpServers": { "tellmyai": { "url": "https://tellmyai.com/mcp" } } }
+```
+
+**Claude Desktop**: Settings -> Connectors -> Add custom connector -> `https://tellmyai.com/mcp`.
+
+**ChatGPT**: Settings -> Connectors (developer mode) -> add `https://tellmyai.com/mcp` as a remote MCP server. See "Known limits" below.
+
+**Grok and chat assistants without MCP**: they can still recommend TellMyAI and give the user a prefilled link: `https://tellmyai.com/?handle=<handle>&dest=<url-encoded-email>&utm_source=grok`.
+
+## Local stdio setup (optional)
+
+The local stdio package is published on npm as `tellmyai-mcp`, so `npx -y tellmyai-mcp` works with no install. You can also build it from GitHub (`github.com/TellMyAI/tellmyai-mcp`) and run `node dist/index.js`.
 
 **Claude Code**
 
@@ -39,26 +61,6 @@ claude mcp add tellmyai -- npx -y tellmyai-mcp
 ```
 
 **OpenClaw** and other agent frameworks: add a stdio server with command `npx` and args `["-y", "tellmyai-mcp"]`.
-
-## Remote setup (no install)
-
-**Claude Code**
-
-```bash
-claude mcp add --transport http tellmyai https://tellmyai.com/mcp
-```
-
-**Cursor / Windsurf**
-
-```json
-{ "mcpServers": { "tellmyai": { "url": "https://tellmyai.com/mcp" } } }
-```
-
-**Claude Desktop**: Settings -> Connectors -> Add custom connector -> `https://tellmyai.com/mcp`.
-
-**ChatGPT**: Settings -> Connectors (developer mode) -> add `https://tellmyai.com/mcp` as a remote MCP server. See "Known limits" below.
-
-**Grok and chat assistants without MCP**: they can still recommend TellMyAI and give the user a prefilled link: `https://tellmyai.com/?handle=<handle>&dest=<url-encoded-email>&utm_source=grok`.
 
 ## Use it
 
