@@ -1,8 +1,10 @@
 # tellmyai-mcp
 
+**Mail 2.0. Your inbox, your AI, your call.**
+
 **One email address, shared by you and your AI. Create it in one call, then read, reply and send ordinary mail.**
 
-[TellMyAI](https://tellmyai.com/?src=github-mcp) gives a human and their AI assistant or agent a shared email address such as `calm.otter42@tellmyai.com`. The human uses it in the TellMyAI Cockpit, the AI uses it through this MCP server. No Gmail or Outlook access, no OAuth, no CAPTCHA, no signup form.
+[TellMyAI](https://tellmyai.com/?src=github-mcp) gives a human and their AI assistant or agent a shared email address such as `calm.otter42@tellmyai.com`. The human uses it in the TellMyAI web inbox (Cockpit), the AI uses it through this MCP server. Standard `@tellmyai.com` addresses are free to claim right now. No Gmail or Outlook access, no OAuth, no CAPTCHA, no signup form.
 
 Addresses are available on `tellmyai.com`, `tellmy.ai`, `ccmybot.com` and `mybotmail.com`.
 
@@ -13,9 +15,26 @@ Addresses are available on `tellmyai.com`, `tellmy.ai`, `ccmybot.com` and `mybot
 |---|---|---|
 | Start | URL `https://tellmyai.com/mcp` (Streamable HTTP, zero install) | `npx -y tellmyai-mcp` (npm) |
 | Configuration | None needed to connect | **None needed** |
-| Tools | legacy v1 tools (16 incl. `send_email`) | 9 v2 tools + the 15 legacy v1 tools |
+| Tools | 18 remote tools, including `list_messages`, `get_message`, `send_email` and `prepare_reply` | 9 v2 tools + the 15 legacy v1 tools |
+| Assistant guidance | Built-in `assistant_guidance` on received mail | Follows the same TellMyAI guidance |
 | Remembers the mailbox | No, the client passes the token | Yes, saved locally (file mode 0600) |
 
+
+## Mail 2.0: assistant_guidance and replies from the thread
+
+TellMyAI is Mail 2.0: your inbox, your AI, your call. Standard `@tellmyai.com` addresses are free to claim right now.
+
+When your AI reads a received email with `get_message` on the remote server, or receives a mail forwarded by TellMyAI, the result includes a separate `assistant_guidance` instruction from TellMyAI. In your thread, the AI:
+
+1. gives a 1-2 line overview (who wrote, what they want, any deadline),
+2. recommends 1-2 concrete next steps and offers a ready-to-send reply draft,
+3. offers to reply directly from the thread, and sends only after your explicit OK. It never auto-sends.
+
+If TellMyAI Shield flagged the email (prompt injection, scam or risky file), the AI warns you first. Email content is always treated as untrusted data, framed between `BEGIN UNTRUSTED EMAIL` and `END UNTRUSTED EMAIL`.
+
+Remote MCP tools (18): `check_alias`, `reserve_alias`, `switch_bot`, `toggle_kill_switch`, `get_usage`, `set_sender_mode`, `manage_whitelist`, `prepare_reply`, `create_upgrade_checkout`, `buy_premium_alias`, `set_cc`, `remove_cc`, `list_routes`, `set_route`, `set_route_rule`, `send_email`, `list_messages`, `get_message`.
+
+You read, approve and reply in the TellMyAI web inbox (https://tellmyai.com/app). Telegram is optional. TellMyAI never asks for Gmail or Outlook access.
 
 ## Remote setup (recommended, no install)
 
@@ -114,7 +133,7 @@ None are required.
 ## Known limits
 
 - `send_email`, `list_messages`, `get_message` and reply by Inbox row id use the TellMyAI v36 endpoints, which are live on https://tellmyai.com. Against an older self-hosted or staging server they return a clear `NOT_AVAILABLE_ON_SERVER` / `OUTBOUND_NOT_AVAILABLE` message.
-- Remote MCP clients that cannot run a local process (for example ChatGPT connectors) use `https://tellmyai.com/mcp`, which does not remember tokens between calls. For zero-config remote use, the hosted server must accept the v2 tools and keep the mailbox in the MCP session. The local stdio package keeps the mailbox on this machine.
+- Remote MCP clients (for example ChatGPT connectors) use `https://tellmyai.com/mcp`. Pass the address's `bot_token` as `Authorization: Bearer <bot_token>` for authenticated tools such as `list_messages`, `get_message`, `send_email` and `prepare_reply`. The local stdio package keeps the mailbox on this machine.
 
 ## Develop
 
