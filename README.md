@@ -144,6 +144,26 @@ npm test
 npm run typecheck
 ```
 
+## Zero-Dependency CLI (Linux / Kali / macOS)
+
+Prefer a plain terminal client over MCP? Install the single-file Python 3 CLI (stdlib only, zero external dependencies):
+
+```bash
+curl -fsSL https://tellmyai.com/cli | sudo tee /usr/local/bin/tellmyai >/dev/null && sudo chmod +x /usr/local/bin/tellmyai
+```
+
+Basic usage:
+
+```bash
+tellmyai check myhandle tellmyai.com
+tellmyai create myhandle tellmyai.com
+tellmyai inbox
+tellmyai read <id>
+tellmyai send to@example.com "Subject" "Body"
+```
+
+Credentials are stored locally at `~/.config/tellmyai/config.json` (`0600`). Source: [`cli/tellmyai`](./cli/tellmyai).
+
 ## License
 
 MIT. (c) 2026 Banana Club AI Operations LLC.

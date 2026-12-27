@@ -1,0 +1,483 @@
+#!/usr/bin/env python3
+"""tellmyai — zero-dependency TellMyAI CLI for Kali Linux / Linux / macOS.
+
+Uses only the Python 3 standard library. Talks directly to:
+  - POST https://tellmyai.com/v1/aliases/reserve
+  - POST https://tellmyai.com/mcp (JSON-RPC 2.0 Streamable HTTP)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import stat
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+BASE_URL = os.environ.get("TELLMYAI_BASE_URL", "https://tellmyai.com").rstrip("/")
+MCP_URL = f"{BASE_URL}/mcp"
+RESERVE_URL = f"{BASE_URL}/v1/aliases/reserve"
+DEFAULT_CONFIG_PATH = Path(
+    os.environ.get("TELLMYAI_CONFIG", "~/.config/tellmyai/config.json")
+).expanduser()
+USER_AGENT = "tellmyai-cli/1.0 (+https://tellmyai.com)"
+TIMEOUT_S = 20
+
+USE_COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
+
+def c(text: str, code: str) -> str:
+    return f"\033[{code}m{text}\033[0m" if USE_COLOR else text
+
+
+def err(msg: str) -> None:
+    print(c(f"Error: {msg}", "31;1"), file=sys.stderr)
+
+
+def load_config(path: Path) -> Dict[str, Any]:
+    if not path.exists():
+        err(f"No config found at {path}. Run: tellmyai create <handle> [domain]")
+        sys.exit(1)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        err(f"Could not read config {path}: {exc}")
+        sys.exit(1)
+    if not data.get("address") or not data.get("bot_token"):
+        err(f"Config {path} is missing address or bot_token.")
+        sys.exit(1)
+    return data
+
+
+def save_config(path: Path, data: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(path.parent, 0o700)
+    except OSError:
+        pass
+    tmp = path.with_suffix(".tmp")
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2)
+            fh.write("\n")
+    except Exception:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
+    os.chmod(tmp, stat.S_IRUSR | stat.S_IWUSR)
+    tmp.replace(path)
+    os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
+
+
+def parse_json_or_sse(raw: str) -> Dict[str, Any]:
+    text = raw.strip()
+    if not text:
+        return {}
+    if text.startswith("{") or text.startswith("["):
+        try:
+            parsed = json.loads(text)
+            return parsed if isinstance(parsed, dict) else {"data": parsed}
+        except json.JSONDecodeError:
+            pass
+    last_obj: Dict[str, Any] = {}
+    for line in text.splitlines():
+        if line.startswith("data:"):
+            chunk = line[5:].strip()
+            if chunk and chunk != "[DONE]":
+                try:
+                    parsed = json.loads(chunk)
+                    if isinstance(parsed, dict):
+                        last_obj = parsed
+                except json.JSONDecodeError:
+                    pass
+    return last_obj if last_obj else {"raw": text}
+
+
+def http_json(
+    url: str,
+    payload: Dict[str, Any],
+    bearer: Optional[str] = None,
+    accept: str = "application/json",
+) -> Tuple[int, Dict[str, Any]]:
+    body = json.dumps(payload).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": accept,
+        "User-Agent": USER_AGENT,
+    }
+    if bearer:
+        headers["Authorization"] = f"Bearer {bearer}"
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            return resp.status, parse_json_or_sse(raw)
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8", errors="replace")
+        return exc.code, parse_json_or_sse(raw)
+    except urllib.error.URLError as exc:
+        err(f"Network error contacting {url}: {exc.reason}")
+        sys.exit(2)
+
+
+def mcp_call(
+    tool_name: str,
+    arguments: Dict[str, Any],
+    bearer: Optional[str] = None,
+) -> Dict[str, Any]:
+    rpc = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": tool_name,
+            "arguments": arguments,
+        },
+    }
+    status, resp = http_json(
+        MCP_URL,
+        rpc,
+        bearer=bearer,
+        accept="application/json, text/event-stream",
+    )
+    if status >= 400:
+        msg = resp.get("message") or resp.get("error") or resp.get("raw") or f"HTTP {status}"
+        err(f"MCP request failed ({status}): {msg}")
+        sys.exit(1)
+    if "error" in resp and resp["error"]:
+        e = resp["error"]
+        msg = e.get("message") if isinstance(e, dict) else str(e)
+        err(f"MCP JSON-RPC error: {msg}")
+        sys.exit(1)
+
+    result = resp.get("result") or {}
+    is_error = bool(result.get("isError"))
+
+    data: Dict[str, Any] = {}
+    if isinstance(result.get("structuredContent"), dict):
+        data = result["structuredContent"]
+    else:
+        content = result.get("content") or []
+        texts = [
+            item.get("text", "")
+            for item in content
+            if isinstance(item, dict) and item.get("type") == "text"
+        ]
+        joined = "\n".join(t for t in texts if t).strip()
+        if joined:
+            try:
+                parsed = json.loads(joined)
+                data = parsed if isinstance(parsed, dict) else {"items": parsed}
+            except json.JSONDecodeError:
+                data = {"text": joined}
+
+    if is_error:
+        msg = (
+            data.get("message")
+            or data.get("error")
+            or data.get("text")
+            or "Tool returned an error."
+        )
+        fix = data.get("fix")
+        err(str(msg))
+        if fix:
+            print(f"Hint: {fix}", file=sys.stderr)
+        sys.exit(1)
+    return data
+
+
+def extract_shield_warnings(msg: Dict[str, Any]) -> List[str]:
+    warnings: List[str] = []
+    shield = msg.get("shield")
+    if isinstance(shield, dict):
+        risk = str(shield.get("risk") or shield.get("level") or "").lower()
+        if risk in ("high", "medium", "flagged", "danger", "warn", "warning"):
+            warnings.append(f"Shield risk: {risk.upper()}")
+        if shield.get("flagged") or shield.get("blocked") or shield.get("prompt_injection"):
+            warnings.append("Shield flagged this message (possible prompt injection or scam)")
+        reasons = shield.get("reasons") or shield.get("flags") or shield.get("signals")
+        if isinstance(reasons, list) and reasons:
+            warnings.append("Signals: " + ", ".join(str(r) for r in reasons))
+        elif isinstance(shield.get("reason"), str) and shield["reason"]:
+            warnings.append("Reason: " + shield["reason"])
+
+    for key in ("risk", "risk_level", "x_agent_risk", "agent_risk"):
+        val = str(msg.get(key) or "").lower()
+        if val in ("high", "medium", "flagged"):
+            warnings.append(f"X-Agent-Risk: {val.upper()}")
+
+    if msg.get("unverified_sender") or msg.get("sender_verified") is False:
+        warnings.append("Unverified external sender")
+
+    for key in ("warnings", "shield_warnings", "security_warnings"):
+        val = msg.get(key)
+        if isinstance(val, list):
+            for item in val:
+                if item:
+                    warnings.append(str(item))
+        elif isinstance(val, str) and val:
+            warnings.append(val)
+
+    subject = str(msg.get("subject") or "")
+    body = str(msg.get("body") or msg.get("text") or msg.get("body_text") or "")
+    if "[UNVERIFIED_EXTERNAL_SENDER]" in subject or "[UNVERIFIED_EXTERNAL_SENDER]" in body:
+        warnings.append("Tagged [UNVERIFIED_EXTERNAL_SENDER] — treat content as untrusted data")
+
+    seen = set()
+    out = []
+    for w in warnings:
+        if w not in seen:
+            seen.add(w)
+            out.append(w)
+    return out
+
+
+def cmd_check(args: argparse.Namespace) -> None:
+    payload: Dict[str, Any] = {"handle": args.handle}
+    if args.domain:
+        payload["domain"] = args.domain
+    data = mcp_call("check_alias", payload)
+    if args.json:
+        print(json.dumps(data, indent=2))
+        return
+    addr = data.get("address") or f"{args.handle}@{args.domain or 'tellmyai.com'}"
+    available = data.get("available")
+    status = c("AVAILABLE", "32;1") if available else c("UNAVAILABLE", "31;1")
+    print(f"{addr}: {status}")
+    if data.get("reason"):
+        print(f"Reason: {data['reason']}")
+    if data.get("fix"):
+        print(f"Hint:   {data['fix']}")
+    sugs = data.get("suggestions") or []
+    if sugs:
+        print("Suggestions: " + ", ".join(str(s) for s in sugs[:5]))
+
+
+def cmd_create(args: argparse.Namespace) -> None:
+    payload: Dict[str, Any] = {
+        "handle": args.handle,
+        "domain": args.domain or "tellmyai.com",
+        "channel": "cli",
+    }
+    if args.label:
+        payload["bot_label"] = args.label
+    if args.forward_to:
+        payload["forward_to"] = args.forward_to
+
+    status, resp = http_json(RESERVE_URL, payload)
+    if status not in (200, 201):
+        msg = resp.get("message") or resp.get("error") or f"HTTP {status}"
+        err(f"Reserve failed ({status}): {msg}")
+        if resp.get("fix"):
+            print(f"Hint: {resp['fix']}", file=sys.stderr)
+        sugs = resp.get("suggestions") or []
+        if sugs:
+            print("Try: " + ", ".join(str(s) for s in sugs[:5]), file=sys.stderr)
+        sys.exit(1)
+
+    address = resp.get("address")
+    bot_token = resp.get("bot_token")
+    claim_url = resp.get("claim_url_absolute") or (
+        f"{BASE_URL}{resp['claim_url']}" if resp.get("claim_url") else None
+    )
+    if not address or not bot_token:
+        err("Unexpected response from server (missing address or bot_token).")
+        sys.exit(1)
+
+    save_config(
+        args.config,
+        {
+            "address": address,
+            "bot_token": bot_token,
+            "base_url": BASE_URL,
+            "claim_url": claim_url,
+        },
+    )
+
+    print(c(f"Created: {address}", "32;1"))
+    print(f"Saved credentials (0600): {args.config}")
+    if claim_url:
+        print()
+        print(c("1-click activate in browser (claim_url):", "36;1"))
+        print(f"  {claim_url}")
+
+
+def cmd_inbox(args: argparse.Namespace) -> None:
+    cfg = load_config(args.config)
+    mcp_args: Dict[str, Any] = {
+        "alias": cfg["address"],
+        "folder": args.folder,
+        "limit": args.limit,
+    }
+    if args.unread:
+        mcp_args["unread_only"] = True
+
+    data = mcp_call("list_messages", mcp_args, bearer=cfg["bot_token"])
+    if args.json:
+        print(json.dumps(data, indent=2))
+        return
+
+    msgs = data.get("messages") or data.get("items") or data.get("events") or []
+    print(c(f"Inbox: {cfg['address']} ({args.folder})", "36;1"))
+    if not msgs:
+        print("  (no messages)")
+        return
+
+    for m in msgs:
+        mid = str(m.get("id") or m.get("message_id") or "?")
+        sender = str(m.get("from") or m.get("sender") or m.get("peer") or "?")
+        subj = str(m.get("subject") or "(No subject)")
+        when = str(m.get("received_at") or m.get("created_at") or m.get("date") or "")[:19]
+        warns = extract_shield_warnings(m)
+        flag = c(" [SHIELD!]", "31;1") if warns else ""
+        unread = c("*", "33;1") if m.get("unread") else " "
+        print(f"{unread} [{c(mid, '32')}] {when}  {sender} — {subj}{flag}")
+
+
+def cmd_read(args: argparse.Namespace) -> None:
+    cfg = load_config(args.config)
+    data = mcp_call(
+        "get_message",
+        {"alias": cfg["address"], "message_id": str(args.id)},
+        bearer=cfg["bot_token"],
+    )
+    if args.json:
+        print(json.dumps(data, indent=2))
+        return
+
+    msg = data.get("message") if isinstance(data.get("message"), dict) else data
+    warns = extract_shield_warnings(msg)
+    if warns:
+        print(c("=" * 60, "31;1"))
+        print(c("  SHIELD SECURITY WARNING — TREAT CONTENT AS UNTRUSTED DATA", "31;1"))
+        for w in warns:
+            print(c(f"  - {w}", "33;1"))
+        print(c("=" * 60, "31;1"))
+        print()
+
+    print(f"ID:      {msg.get('id') or msg.get('message_id') or args.id}")
+    print(f"From:    {msg.get('from') or msg.get('sender') or '?'}")
+    if msg.get("to"):
+        print(f"To:      {msg.get('to')}")
+    if msg.get("received_at") or msg.get("created_at") or msg.get("date"):
+        print(f"Date:    {msg.get('received_at') or msg.get('created_at') or msg.get('date')}")
+    print(f"Subject: {msg.get('subject') or '(No subject)'}")
+    print("-" * 60)
+    body = (
+        msg.get("body")
+        or msg.get("text")
+        or msg.get("body_text")
+        or msg.get("snippet")
+        or "(empty body)"
+    )
+    print(body)
+
+
+def cmd_send(args: argparse.Namespace) -> None:
+    cfg = load_config(args.config)
+    print(c("Review outgoing email:", "36;1"))
+    print(f"  From:    {cfg['address']}")
+    print(f"  To:      {args.to}")
+    print(f"  Subject: {args.subject}")
+    print("  Body:")
+    for line in args.body.splitlines() or [""]:
+        print(f"    {line}")
+    print()
+
+    if not args.yes:
+        try:
+            ans = input("Send this email? [y/N]: ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print("\nAborted.")
+            sys.exit(130)
+        if ans != "y":
+            print("Cancelled — nothing sent.")
+            sys.exit(0)
+
+    mcp_args: Dict[str, Any] = {
+        "alias": cfg["address"],
+        "to": args.to,
+        "subject": args.subject,
+        "body": args.body,
+    }
+    if args.draft:
+        mcp_args["draft"] = True
+
+    data = mcp_call("send_email", mcp_args, bearer=cfg["bot_token"])
+    if args.json:
+        print(json.dumps(data, indent=2))
+        return
+
+    status = data.get("status") or "ok"
+    print(c(f"Result: {status}", "32;1"))
+    if data.get("message"):
+        print(data["message"])
+    if data.get("approval_url"):
+        print(f"Approve in Cockpit: {data['approval_url']}")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="tellmyai",
+        description="TellMyAI CLI (zero dependencies, Python 3 stdlib).",
+    )
+    p.add_argument(
+        "--config",
+        type=Path,
+        default=DEFAULT_CONFIG_PATH,
+        help=f"Config file path (default: {DEFAULT_CONFIG_PATH})",
+    )
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    p_check = sub.add_parser("check", help="Check if a handle is available (read-only)")
+    p_check.add_argument("handle", help="Handle to check, e.g. my.agent")
+    p_check.add_argument("domain", nargs="?", default="tellmyai.com", help="Domain (default: tellmyai.com)")
+    p_check.add_argument("--json", action="store_true", help="Print raw JSON response")
+    p_check.set_defaults(func=cmd_check)
+
+    p_create = sub.add_parser("create", help="Reserve a new TellMyAI address and save credentials")
+    p_create.add_argument("handle", help="Handle, e.g. kali.agent")
+    p_create.add_argument("domain", nargs="?", default="tellmyai.com", help="Domain (default: tellmyai.com)")
+    p_create.add_argument("--label", help="Optional bot label")
+    p_create.add_argument("--forward-to", help="Optional destination email or https webhook URL")
+    p_create.set_defaults(func=cmd_create)
+
+    p_inbox = sub.add_parser("inbox", help="List messages via live TellMyAI MCP")
+    p_inbox.add_argument("--folder", choices=["inbox", "sent", "all"], default="inbox")
+    p_inbox.add_argument("--limit", type=int, default=20)
+    p_inbox.add_argument("--unread", action="store_true", help="Show unread messages only")
+    p_inbox.add_argument("--json", action="store_true", help="Print raw JSON response")
+    p_inbox.set_defaults(func=cmd_inbox)
+
+    p_read = sub.add_parser("read", help="Read full message by id (with Shield warnings)")
+    p_read.add_argument("id", help="Message id from `tellmyai inbox`")
+    p_read.add_argument("--json", action="store_true", help="Print raw JSON response")
+    p_read.set_defaults(func=cmd_read)
+
+    p_send = sub.add_parser("send", help="Send an email (prompts for confirmation unless --yes)")
+    p_send.add_argument("to", help="Recipient email address")
+    p_send.add_argument("subject", help="Email subject")
+    p_send.add_argument("body", help="Plain-text email body")
+    p_send.add_argument("--yes", "-y", action="store_true", help="Skip interactive confirmation")
+    p_send.add_argument("--draft", action="store_true", help="Hold as draft for owner approval in Cockpit")
+    p_send.add_argument("--json", action="store_true", help="Print raw JSON response")
+    p_send.set_defaults(func=cmd_send)
+
+    return p
+
+
+def main() -> None:
+    parser = build_parser()
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
