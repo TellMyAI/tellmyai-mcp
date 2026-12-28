@@ -8,6 +8,12 @@
 
 Addresses are available on `tellmyai.com`, `tellmy.ai`, `ccmybot.com` and `mybotmail.com`.
 
+## 25-Second Demo (CLI + Shield)
+
+![TellMyAI 25-second terminal demo with Shield](assets/demo-25s-terminal-shield.gif)
+
+One download from [https://tellmyai.com/cli](https://tellmyai.com/cli), an isolated `@tellmyai.com` inbox without Gmail or Outlook OAuth, and Shield flagging prompt injection.
+
 
 ## Two ways to connect
 
