@@ -1,5 +1,7 @@
 # tellmyai-mcp
 
+[![TellMyAI MCP — mcprush tool-list grade A](https://mcprush.com/badge/tellmyai-mcp/compact.svg)](https://mcprush.com/tellmyai/tellmyai-mcp)
+
 **Mail 2.0. Your inbox, your AI, your call.**
 
 **One email address, shared by you and your AI. Create it in one call, then read, reply and send ordinary mail.**
