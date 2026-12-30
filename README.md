@@ -1,6 +1,8 @@
 # tellmyai-mcp
 
 [![TellMyAI MCP — mcprush tool-list grade A](https://mcprush.com/badge/tellmyai-mcp/compact.svg)](https://mcprush.com/tellmyai/tellmyai-mcp) [![TellMyAI/tellmyai-mcp MCP server](https://glama.ai/mcp/servers/TellMyAI/tellmyai-mcp/badges/score.svg)](https://glama.ai/mcp/servers/TellMyAI/tellmyai-mcp/score)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-tellmyai-tellmyai-mcp-e7e07dba/badge.svg)](https://www.tensorblock.co/mcp/servers/github-tellmyai-tellmyai-mcp-e7e07dba)
+
 
 **Mail 2.0. Your inbox, your AI, your call.**
 
