@@ -172,6 +172,10 @@ tellmyai send to@example.com "Subject" "Body"
 
 Credentials are stored locally at `~/.config/tellmyai/config.json` (`0600`). Source: [`cli/tellmyai`](./cli/tellmyai).
 
+## Glama
+
+Browse the server's tools and check its quality score on [Glama](https://glama.ai/mcp/servers/TellMyAI/tellmyai-mcp), or test the server online using [MCP Inspector](https://glama.ai/mcp/inspector).
+
 ## License
 
 MIT. (c) 2026 Banana Club AI Operations LLC.
